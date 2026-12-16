@@ -1,0 +1,7 @@
+body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; font: 14px system-ui; }
+header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; }
+main { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+textarea { font: 13px ui-monospace, monospace; padding: 12px; border: 1px solid #ccc; resize: none; }
+iframe { border: 1px solid #ccc; width: 100%; height: 100%; }
+#log { max-height: 25vh; overflow: auto; margin: 0; padding: 8px 12px; background: #f4f4f4; }
+#log:empty { display: none; }

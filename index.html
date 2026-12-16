@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LaTeX Live Editor</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Engine test</strong>
+      <button id="compile">Compile</button>
+      <span id="status" role="status">Ready</span>
+    </header>
+    <main>
+      <textarea id="source" aria-label="LaTeX source" spellcheck="false"></textarea>
+      <iframe id="preview" title="PDF preview"></iframe>
+    </main>
+    <pre id="log" aria-label="Compiler log"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

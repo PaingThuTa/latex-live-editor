@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+# LaTeX engine files, see README
+public/core
+# Never commit a real CV: this repo will be public
+*.local.tex
