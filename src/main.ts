@@ -207,7 +207,7 @@ pdfButton.addEventListener('click', () => {
 })
 
 async function showSample(): Promise<void> {
-  const response = await fetch('/sample-cv.pdf')
+  const response = await fetch('sample-cv.pdf')
   if (!response.ok) throw new Error(`Sample PDF: HTTP ${response.status}`)
   await setPdf(new Uint8Array(await response.arrayBuffer()))
 }

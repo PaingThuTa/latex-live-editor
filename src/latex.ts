@@ -1,6 +1,7 @@
 import { BusyTexRunner, PdfLatex, type FileInput } from 'texlyre-busytex'
 
-const ASSETS = '/core/busytex'
+// Absolute, because the engine's worker does not know the page address.
+const ASSETS = new URL('core/busytex', document.baseURI).href
 const TIMEOUT_MS = 30_000
 
 export interface CompileOutput {
@@ -12,7 +13,7 @@ let runner: BusyTexRunner | null = null
 let cvPackages: Promise<FileInput[]> | null = null
 
 async function loadCvPackages(): Promise<FileInput[]> {
-  const response = await fetch('/cv-packages.json')
+  const response = await fetch('cv-packages.json')
   if (!response.ok) throw new Error(`CV packages: HTTP ${response.status}`)
   const files: Record<string, string> = await response.json()
   return Object.entries(files).map(([path, base64]) => ({

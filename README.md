@@ -50,6 +50,11 @@ Decision for the first version: ship the basic pack and a small CV package set.
 The first visit then downloads about 75 MB (gzip): 63 MB of packages and 12 MB
 of engine.
 
+## Deploy
+
+Each push to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`).
+The workflow downloads the engine files, so they are not in this repo.
+
 ## License
 
 AGPL-3.0-or-later, because the engine (`texlyre-busytex`) uses AGPL-3.0.

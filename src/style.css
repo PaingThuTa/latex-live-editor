@@ -180,6 +180,10 @@ footer {
   font-size: 13px;
 }
 
+footer a {
+  color: inherit;
+}
+
 @media (max-width: 760px) {
   main {
     grid-template-columns: minmax(0, 1fr);
