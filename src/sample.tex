@@ -1,0 +1,55 @@
+% Sample CV with made-up data. Replace it with your own, or open a .tex file.
+\documentclass[letterpaper,11pt]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{charter}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.2em, itemsep=2pt, topsep=4pt}
+\titleformat{\section}{\large\scshape}{}{0em}{}[\titlerule]
+
+% \role{title}{dates}{company}
+\newcommand{\role}[3]{\textbf{#1} \hfill \textit{#2}\\ #3}
+
+\begin{document}
+
+\begin{center}
+  {\Huge\bfseries Alex Example}\\[4pt]
+  \href{mailto:alex@example.com}{alex@example.com} $|$ 555-0100 $|$
+  \href{https://example.com}{example.com}
+\end{center}
+
+\section{Summary}
+Software engineer who builds reliable web services and clear tools for other
+developers.
+
+\section{Experience}
+\role{Software Engineer}{Jan 2025 -- Present}{Example Company}
+\begin{itemize}
+  \item Built a booking service that stops two people from taking the same slot.
+  \item Added automated tests and a deploy pipeline for the team's main API.
+\end{itemize}
+
+\medskip
+\role{Software Engineer Intern}{Jun 2024 -- Dec 2024}{Sample Studio}
+\begin{itemize}
+  \item Moved a reporting page from manual spreadsheets to live data.
+\end{itemize}
+
+\section{Projects}
+\textbf{Trail Map} \hfill \textit{2024}
+\begin{itemize}
+  \item Offline map for hikers, with saved routes and distance tracking.
+\end{itemize}
+
+\section{Education}
+\role{BSc Computer Science}{2020 -- 2024}{Example University}
+
+\section{Skills}
+\textbf{Languages:} TypeScript, Python, Go\\
+\textbf{Tools:} PostgreSQL, Docker, Git
+
+\end{document}

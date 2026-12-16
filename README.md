@@ -3,7 +3,21 @@
 A LaTeX editor for CVs that runs fully in the browser. The LaTeX engine is
 WebAssembly, so no server compiles or stores your document.
 
-Status: step 1, engine test only.
+## What it does
+
+- Compiles as you type and shows the PDF beside the source.
+- Lists errors with line numbers. Click one to go to the line.
+- Opens a `.tex` file, and downloads the `.tex` or the PDF.
+- Saves your work in the browser, so a refresh does not lose it.
+- Shows a sample PDF at once. LaTeX downloads only on the first edit.
+
+## Limits
+
+- One `.tex` file only: no images, `.cls` files or `\input` files.
+- Only the TeX Live basic pack and the CV packages below are included. The app
+  names any package that is missing.
+- Links in the preview cannot be clicked. They work in the downloaded PDF.
+- Tested in Chrome only.
 
 ## Run it
 
@@ -11,7 +25,13 @@ Status: step 1, engine test only.
 npm install
 npm run assets   # downloads about 500 MB of engine files to public/core
 npm run dev
+npm test         # error parser
+npm run packages # rebuild public/cv-packages.json from CTAN
 ```
+
+To add a package, put its CTAN name in `scripts/build-packages.mjs` and run
+`npm run packages`. After you change `src/sample.tex`, update
+`public/sample-cv.pdf` with "Download PDF" in the app.
 
 ## Engine test results (2026-12-17)
 

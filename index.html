@@ -3,20 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Edit a LaTeX CV and see the PDF as you type. Everything runs in your browser."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b5c53'/%3E%3Cpath d='M4 4h8M8 4v8' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
+    />
     <title>LaTeX Live Editor</title>
-    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header>
-      <strong>Engine test</strong>
-      <button id="compile">Compile</button>
-      <span id="status" role="status">Ready</span>
+      <h1>LaTeX Live Editor</h1>
+      <span id="file-name"></span>
+      <span id="status" role="status"></span>
+      <div class="actions">
+        <button type="button" id="open">Open .tex</button>
+        <button type="button" id="download-tex">Download .tex</button>
+        <button type="button" id="download-pdf" class="primary" disabled>Download PDF</button>
+        <input type="file" id="picker" accept=".tex,text/x-tex" hidden />
+      </div>
     </header>
     <main>
-      <textarea id="source" aria-label="LaTeX source" spellcheck="false"></textarea>
-      <iframe id="preview" title="PDF preview"></iframe>
+      <section class="source" aria-label="Source">
+        <div id="editor"></div>
+        <ol id="errors" aria-label="Errors"></ol>
+      </section>
+      <section id="pages" aria-label="PDF preview" tabindex="0"></section>
     </main>
-    <pre id="log" aria-label="Compiler log"></pre>
+    <footer>Your file stays in this browser. Nothing is uploaded. The first edit downloads LaTeX, about 75 MB.</footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

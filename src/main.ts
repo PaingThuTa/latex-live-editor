@@ -1,61 +1,221 @@
-// Step 1: proves that pdfLaTeX can compile a real CV in the browser.
-import { BusyTexRunner, PdfLatex } from 'texlyre-busytex'
+import { invertedEffects } from '@codemirror/commands'
+import { StreamLanguage } from '@codemirror/language'
+import { stex } from '@codemirror/legacy-modes/mode/stex'
+import { setDiagnostics } from '@codemirror/lint'
+import { StateEffect, StateField } from '@codemirror/state'
+import { basicSetup, EditorView } from 'codemirror'
 
-const ASSETS = '/core/busytex'
+import { parseErrors, type LatexError } from './errors'
+import { compile } from './latex'
+import { showPdf } from './preview'
+import sample from './sample.tex?raw'
+import { loadFile, saveFile } from './storage'
+import './style.css'
 
-const source = document.querySelector<HTMLTextAreaElement>('#source')!
-const preview = document.querySelector<HTMLIFrameElement>('#preview')!
-const status = document.querySelector<HTMLElement>('#status')!
-const log = document.querySelector<HTMLElement>('#log')!
-const button = document.querySelector<HTMLButtonElement>('#compile')!
+const COMPILE_DELAY_MS = 800
+const MAX_FILE_BYTES = 1_000_000
 
-// ?packs=basic,recommended,extra picks the TeX Live packs to load.
-const packs = (
-  new URLSearchParams(location.search).get('packs') ?? 'basic,extra'
-).split(',')
+function find<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id)
+  if (!element) throw new Error(`Missing element: ${id}`)
+  return element as T
+}
 
-source.value = String.raw`\documentclass{article}
-\begin{document}
-Hello from the browser.
-\end{document}
-`
+const fileName = find('file-name')
+const status = find('status')
+const errorList = find<HTMLOListElement>('errors')
+const pages = find('pages')
+const picker = find<HTMLInputElement>('picker')
+const pdfButton = find<HTMLButtonElement>('download-pdf')
 
-const runner = new BusyTexRunner({
-  busytexBasePath: ASSETS,
-  preloadDataPackages: packs.map((pack) => `${ASSETS}/texlive-${pack}.js`),
+const saved = loadFile()
+let pdf: Uint8Array | null = null
+let timer: number | undefined
+let compiling = false
+let changedWhileCompiling = false
+
+function setStatus(text: string, state: 'busy' | 'ok' | 'error'): void {
+  status.textContent = text
+  status.dataset.state = state
+}
+
+// The file name is editor state, so undoing "Open" restores it with the text.
+const setName = StateEffect.define<string>()
+const nameField = StateField.define<string>({
+  create: () => saved?.name ?? 'sample-cv.tex',
+  update: (value, transaction) =>
+    transaction.effects.find((effect) => effect.is(setName))?.value ?? value,
 })
-const pdflatex = new PdfLatex(runner)
-let pdfUrl = ''
+const undoName = invertedEffects.of((transaction) =>
+  transaction.effects.some((effect) => effect.is(setName))
+    ? [setName.of(transaction.startState.field(nameField))]
+    : []
+)
 
-async function compile(): Promise<void> {
-  button.disabled = true
-  log.textContent = ''
+const editor = new EditorView({
+  doc: saved?.source ?? sample,
+  parent: find('editor'),
+  extensions: [
+    basicSetup,
+    StreamLanguage.define(stex),
+    nameField,
+    undoName,
+    EditorView.lineWrapping,
+    EditorView.contentAttributes.of({ 'aria-label': 'LaTeX source' }),
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged) onEdit()
+    }),
+  ],
+})
+
+function getSource(): string {
+  return editor.state.doc.toString()
+}
+
+function getName(): string {
+  return editor.state.field(nameField)
+}
+
+function onEdit(): void {
+  fileName.textContent = getName()
+  if (!saveFile({ name: getName(), source: getSource() })) {
+    setStatus('Not saved: browser storage is off or full', 'error')
+  }
+  window.clearTimeout(timer)
+  timer = window.setTimeout(() => void update(), COMPILE_DELAY_MS)
+}
+
+/** Compiles the source. Only one compile runs at a time. */
+async function update(): Promise<void> {
+  if (compiling) {
+    changedWhileCompiling = true
+    return
+  }
+  compiling = true
+  setStatus('Loading LaTeX...', 'busy')
   try {
-    if (!runner.isInitialized()) {
-      status.textContent = 'Loading LaTeX...'
-      await runner.initialize()
-    }
-    status.textContent = 'Compiling...'
-    const start = performance.now()
-    const result = await pdflatex.compile({ input: source.value, rerun: true })
-    const seconds = ((performance.now() - start) / 1000).toFixed(1)
-    if (!result.success || !result.pdf) {
-      status.textContent = `Failed in ${seconds}s`
-      log.textContent = result.log
-      return
-    }
-    URL.revokeObjectURL(pdfUrl)
-    pdfUrl = URL.createObjectURL(
-      new Blob([new Uint8Array(result.pdf)], { type: 'application/pdf' })
+    const result = await compile(
+      getSource(),
+      (percent) => setStatus(`Downloading LaTeX, ${Math.round(percent)}%`, 'busy'),
+      () => setStatus('Compiling...', 'busy')
     )
-    preview.src = pdfUrl
-    status.textContent = `Compiled in ${seconds}s`
+    const errors = parseErrors(result.log)
+    showErrors(errors)
+    if (result.pdf) await setPdf(result.pdf)
+    if (errors.length > 0 || !result.pdf) {
+      const count = Math.max(errors.length, 1)
+      setStatus(`${count} ${count === 1 ? 'error' : 'errors'}`, 'error')
+    }
   } catch (error: unknown) {
-    status.textContent = 'Engine error'
-    log.textContent = error instanceof Error ? error.message : String(error)
+    const message = error instanceof Error ? error.message : String(error)
+    showErrors([{ line: null, message }])
+    setStatus('Could not compile', 'error')
   } finally {
-    button.disabled = false
+    compiling = false
+    if (changedWhileCompiling) {
+      changedWhileCompiling = false
+      void update()
+    }
   }
 }
 
-button.addEventListener('click', () => void compile())
+async function setPdf(bytes: Uint8Array): Promise<void> {
+  const count = await showPdf(pages, bytes)
+  pdf = bytes
+  pdfButton.disabled = false
+  setStatus(`${count} ${count === 1 ? 'page' : 'pages'}`, 'ok')
+}
+
+/** The log can name a line the user has just deleted, so keep it in range. */
+function lineAt(number: number) {
+  const { doc } = editor.state
+  return doc.line(Math.min(Math.max(number, 1), doc.lines))
+}
+
+function showErrors(errors: LatexError[]): void {
+  errorList.replaceChildren(
+    ...errors.map(({ line, message }) => {
+      const item = document.createElement('li')
+      if (line === null) {
+        item.textContent = message
+        return item
+      }
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = `Line ${line}: ${message}`
+      button.addEventListener('click', () => {
+        const { from } = lineAt(line)
+        editor.dispatch({
+          selection: { anchor: from },
+          effects: EditorView.scrollIntoView(from, { y: 'center' }),
+        })
+        editor.focus()
+      })
+      item.append(button)
+      return item
+    })
+  )
+  const diagnostics = errors.flatMap(({ line, message }) => {
+    if (line === null) return []
+    const { from, to } = lineAt(line)
+    return [{ from, to, message, severity: 'error' as const }]
+  })
+  diagnostics.sort((a, b) => a.from - b.from)
+  editor.dispatch(setDiagnostics(editor.state, diagnostics))
+}
+
+function download(content: BlobPart, type: string, as: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = as
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function openFile(file: File): Promise<void> {
+  if (file.size > MAX_FILE_BYTES) {
+    setStatus('That file is larger than 1 MB', 'error')
+    return
+  }
+  const source = await file.text()
+  // A normal edit, so undo brings back the text that was here before.
+  editor.dispatch({
+    changes: { from: 0, to: editor.state.doc.length, insert: source },
+    effects: setName.of(file.name),
+    selection: { anchor: 0 },
+    scrollIntoView: true,
+  })
+}
+
+find('open').addEventListener('click', () => picker.click())
+picker.addEventListener('change', () => {
+  const file = picker.files?.[0]
+  // Reset, so that choosing the same file again still counts as a change.
+  picker.value = ''
+  if (file) {
+    openFile(file).catch(() => setStatus('Could not read that file', 'error'))
+  }
+})
+find('download-tex').addEventListener('click', () =>
+  download(getSource(), 'text/x-tex', getName())
+)
+pdfButton.addEventListener('click', () => {
+  if (pdf) {
+    download(new Uint8Array(pdf), 'application/pdf', getName().replace(/\.tex$/i, '') + '.pdf')
+  }
+})
+
+async function showSample(): Promise<void> {
+  const response = await fetch('/sample-cv.pdf')
+  if (!response.ok) throw new Error(`Sample PDF: HTTP ${response.status}`)
+  await setPdf(new Uint8Array(await response.arrayBuffer()))
+}
+
+fileName.textContent = getName()
+if (saved && saved.source !== sample) {
+  void update()
+} else {
+  // New visitors see a finished PDF first. LaTeX loads when they start to edit.
+  showSample().catch(() => void update())
+}
