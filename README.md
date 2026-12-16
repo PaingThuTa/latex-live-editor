@@ -47,8 +47,8 @@ The six packages: `preprint`, `titlesec`, `marvosym`, `enumitem`, `lastpage`,
 `charter`.
 
 Decision for the first version: ship the basic pack and a small CV package set.
-The first visit then downloads about 75 MB (gzip): 63 MB of packages and 12 MB
-of engine.
+The first edit then downloads about 80 MB (gzip): 66 MB of packages and 13 MB
+of engine. Later visits use the browser cache.
 
 ## Deploy
 

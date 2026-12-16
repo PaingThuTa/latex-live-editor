@@ -3,6 +3,9 @@ import { BusyTexRunner, PdfLatex, type FileInput } from 'texlyre-busytex'
 // Absolute, because the engine's worker does not know the page address.
 const ASSETS = new URL('core/busytex', document.baseURI).href
 const TIMEOUT_MS = 30_000
+// Size of texlive-basic.data. The server reports the gzip size, but progress
+// counts unpacked bytes, so its own percentage goes past 100.
+const PACK_BYTES = 92_785_062
 
 export interface CompileOutput {
   pdf: Uint8Array | null
@@ -30,7 +33,8 @@ async function start(
   runner ??= new BusyTexRunner({
     busytexBasePath: ASSETS,
     preloadDataPackages: [`${ASSETS}/texlive-basic.js`],
-    onDownloadProgress: ({ percent }) => onProgress(percent),
+    onDownloadProgress: ({ loaded }) =>
+      onProgress(Math.min((loaded / PACK_BYTES) * 100, 100)),
   })
   const engine = runner
   try {
